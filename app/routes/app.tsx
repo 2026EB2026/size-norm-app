@@ -44,6 +44,7 @@ export default function App() {
         <a href="/app/diagnose">Diagnostica</a>
         <a href="/app/scales">Scale Taglie</a>
         <a href="/app/tables">Conversion Tables</a>
+        <a href="/app/coverage">Copertura guide</a>
         <a href="/app/bulk">Bulk re-scan</a>
         <a href="/app/settings">Impostazioni</a>
       </ui-nav-menu>
