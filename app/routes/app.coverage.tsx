@@ -15,7 +15,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     fetchFootwearProducts(admin),
     prisma.sizeScale.findMany({
       where: { shopDomain },
-      select: { sigla: true, name: true, tagValue: true },
+      select: {
+        sigla: true,
+        name: true,
+        tagValue: true,
+        sourceScale: true,
+      },
     }),
     prisma.conversionTable.findMany({
       where: { shopDomain, NOT: { brand: null } },
@@ -33,6 +38,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     scanned: report.totalProducts,
     withoutScaleTag: report.withoutScaleTag,
     uncovered: report.uncovered,
+    uncoveredBySource: report.uncoveredBySource,
     coveredCount: report.covered.length,
     coveredProducts: report.covered.reduce((n, r) => n + r.products, 0),
     uncoveredProducts: report.uncovered.reduce((n, r) => n + r.products, 0),
@@ -45,6 +51,7 @@ export default function Coverage() {
     scanned,
     withoutScaleTag,
     uncovered,
+    uncoveredBySource,
     coveredCount,
     coveredProducts,
     uncoveredProducts,
@@ -78,6 +85,33 @@ export default function Coverage() {
           non a dire cosa è rotto.
         </s-paragraph>
 
+        {uncoveredBySource.length > 0 && (
+          <s-stack direction="block" gap="small-200">
+            <s-paragraph>
+              <s-text type="strong">Dove si concentra il rischio.</s-text> Le
+              tabelle generiche EU <s-text type="strong">sono</s-text> la
+              convenzione italiana: un marchio a taglie IT senza guida propria
+              sta già ricevendo la risposta migliore disponibile. Le scale US e
+              UK no — lì ogni marchio grada sulla propria forma, ed è dove
+              stavano sia Keen sia UGG. L&apos;elenco è ordinato di conseguenza.
+            </s-paragraph>
+            <s-stack direction="inline" gap="small">
+              {uncoveredBySource.map((b) => (
+                <s-badge
+                  key={b.sourceScale}
+                  tone={
+                    b.sourceScale === "US" || b.sourceScale === "UK"
+                      ? "warning"
+                      : "neutral"
+                  }
+                >
+                  {`${b.sourceScale === "?" ? "scala non trovata" : b.sourceScale}: ${b.products} prodotti, ${b.pairs} marchi`}
+                </s-badge>
+              ))}
+            </s-stack>
+          </s-stack>
+        )}
+
         {truncated && (
           <s-banner tone="warning">
             Il catalogo supera il limite di scansione della pagina: l&apos;elenco
@@ -105,6 +139,7 @@ export default function Coverage() {
               <s-table-header listSlot="primary">Marchio</s-table-header>
               <s-table-header>Scala</s-table-header>
               <s-table-header>Sigla</s-table-header>
+              <s-table-header>Base</s-table-header>
               <s-table-header>Prodotti</s-table-header>
             </s-table-header-row>
             <s-table-body>
@@ -121,6 +156,15 @@ export default function Coverage() {
                     )}
                   </s-table-cell>
                   <s-table-cell>{r.sigla ?? "—"}</s-table-cell>
+                  <s-table-cell>
+                    {r.sourceScale === null ? (
+                      "—"
+                    ) : r.sourceScale === "US" || r.sourceScale === "UK" ? (
+                      <s-badge tone="warning">{r.sourceScale}</s-badge>
+                    ) : (
+                      <s-badge tone="neutral">{r.sourceScale}</s-badge>
+                    )}
+                  </s-table-cell>
                   <s-table-cell>{r.products}</s-table-cell>
                 </s-table-row>
               ))}

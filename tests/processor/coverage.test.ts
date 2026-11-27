@@ -6,9 +6,24 @@ import {
 } from "../../app/lib/processor/coverage";
 
 const SCALES: CoverageScale[] = [
-  { sigla: "P", name: "Scarpe Uomo USA", tagValue: "scarpe uomo usa" },
-  { sigla: "R", name: "Scarpe Donna USA", tagValue: "scarpe donna usa" },
-  { sigla: "I", name: "Scarpe Donna Italiane", tagValue: "scarpe donna italiane" },
+  {
+    sigla: "P",
+    name: "Scarpe Uomo USA",
+    tagValue: "scarpe uomo usa",
+    sourceScale: "US",
+  },
+  {
+    sigla: "R",
+    name: "Scarpe Donna USA",
+    tagValue: "scarpe donna usa",
+    sourceScale: "US",
+  },
+  {
+    sigla: "I",
+    name: "Scarpe Donna Italiane",
+    tagValue: "scarpe donna italiane",
+    sourceScale: "EU",
+  },
 ];
 
 const tag = (scale: string) => [`SCALATAGLIE_${scale}`, "SUPERGRUPPO_Scarpe"];
@@ -106,5 +121,55 @@ describe("buildCoverageReport", () => {
       new Set(),
     );
     expect(r.uncovered.map((x) => x.vendor)).toEqual(["UGG", "Ash"]);
+  });
+  it("ranks US scales above EU ones even when EU has far more products", () => {
+    // The generic EU tables are the Italian convention, so an IT-sized brand
+    // on them is already getting the best answer available. A US ladder is a
+    // guess about the brand's own grading -- which is how Keen and UGG got
+    // through. Volume must not bury that.
+    const r = buildCoverageReport(
+      [
+        ...Array.from({ length: 50 }, () => ({
+          vendor: "Marchio Italiano",
+          tags: tag("Scarpe Donna Italiane"),
+        })),
+        { vendor: "UGG", tags: tag("Scarpe Donna USA") },
+      ],
+      SCALES,
+      new Set(),
+    );
+    expect(r.uncovered[0]).toMatchObject({ vendor: "UGG", sourceScale: "US" });
+    expect(r.uncovered[1]?.products).toBe(50);
+  });
+
+  it("puts an unmatched scale tag ahead of everything", () => {
+    // A tag matching no seeded scale is a hole in the seed, not a conversion
+    // question, and it is the cheapest thing on the page to close.
+    const r = buildCoverageReport(
+      [
+        { vendor: "UGG", tags: tag("Scarpe Donna USA") },
+        { vendor: "Crocs", tags: tag("Scala Mai Vista") },
+      ],
+      SCALES,
+      new Set(),
+    );
+    expect(r.uncovered[0]).toMatchObject({ vendor: "Crocs", sigla: null });
+  });
+
+  it("totals the uncovered products by source system", () => {
+    const r = buildCoverageReport(
+      [
+        { vendor: "UGG", tags: tag("Scarpe Donna USA") },
+        { vendor: "Keen", tags: tag("Scarpe Uomo USA") },
+        { vendor: "Keen", tags: tag("Scarpe Uomo USA") },
+        { vendor: "Marchio Italiano", tags: tag("Scarpe Donna Italiane") },
+      ],
+      SCALES,
+      new Set(),
+    );
+    expect(r.uncoveredBySource).toEqual([
+      { sourceScale: "US", pairs: 2, products: 3 },
+      { sourceScale: "EU", pairs: 1, products: 1 },
+    ]);
   });
 });
