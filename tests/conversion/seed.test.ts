@@ -6,6 +6,7 @@ import {
 } from "../../app/lib/conversion/scales-seed";
 import { GENERIC_CONVERSION_TABLES_V1 } from "../../app/lib/conversion/conversion-tables-seed";
 import { MEN_MASTER, WOMEN_MASTER } from "../../app/lib/conversion/master-tables";
+import { normalizeScaleTagValue } from "../../app/lib/processor/scale-tag";
 
 describe("seed integrity — Atelier scales", () => {
   it("has one entry per Atelier scale", () => {
@@ -104,6 +105,29 @@ describe("seed integrity — Atelier scales", () => {
       for (const target of Object.values(s.aliases)) {
         expect(s.labels).toContain(target);
       }
+    }
+  });
+
+  it("links #BK to the tag the ERP actually writes", () => {
+    // Our name describes the range accurately ("14-22,5"); the ERP exports
+    // "Bambino Scarpe IT 14-22". The link is an exact match, so the more
+    // precise name matched nothing and 44 kid products resolved to no scale.
+    const bk = ATELIER_SCALES_BY_SIGLA.get("#BK");
+    expect(bk?.name).toBe("Bambino Scarpe IT 14-22,5");
+    expect(bk?.tagValue).toBe("Bambino Scarpe IT 14-22");
+  });
+
+  it("no two scales claim the same ERP tag", () => {
+    // SizeScale.tagValue is unique per shop, so a collision here would make
+    // the seed fail partway through rather than at review time.
+    const seen = new Map<string, string>();
+    for (const s of ATELIER_SCALES_V1) {
+      const tag = normalizeScaleTagValue(s.tagValue ?? s.name);
+      const other = seen.get(tag);
+      expect(other, `${s.sigla} and ${other ?? ""} both claim "${tag}"`).toBe(
+        undefined,
+      );
+      seen.set(tag, s.sigla);
     }
   });
 

@@ -46,6 +46,17 @@ export interface SizeScale {
   labels: string[];
   /** Input variants that normalize to a canonical label. Keys MUST be lowercase. */
   aliases: Record<string, string>;
+  /**
+   * `SCALATAGLIE_` value the ERP writes for this scale, when it differs from
+   * `name`.
+   *
+   * The link is normally derived from the name, which holds for every scale
+   * whose name the ERP and the admin spell the same way. `#BK` is the
+   * exception: our name describes the range accurately as "14-22,5" while the
+   * ERP exports "Bambino Scarpe IT 14-22", and an exact-match lookup on a
+   * name that is merely more precise matches nothing at all.
+   */
+  tagValue?: string;
 }
 
 /**

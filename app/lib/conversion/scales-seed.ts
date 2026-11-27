@@ -25,6 +25,8 @@ export const ATELIER_SCALES_V1: readonly SizeScale[] = [
   {
     sigla: "#BK",
     name: "Bambino Scarpe IT 14-22,5",
+    // The ERP exports this one without the half size: "...IT 14-22".
+    tagValue: "Bambino Scarpe IT 14-22",
     gender: "kid",
     sourceScale: "EU",
     labels: [

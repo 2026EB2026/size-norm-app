@@ -52,7 +52,7 @@ const metafieldDefsEnsuredInProcess = new Set<string>();
  * BRAND_SEED_REVISION whenever you ship breaking changes to the brand
  * scales seed or its CM-overrides companion file.
  */
-const BRAND_SEED_REVISION = "v18-keen";
+const BRAND_SEED_REVISION = "v19-bk-tag";
 const brandScalesSeededInProcess = new Set<string>();
 
 /**
@@ -185,6 +185,52 @@ async function upsertBrandOfficialTable(
 }
 
 /**
+ * Decides whether this seed run may rewrite an existing scale’s ERP tag link.
+ *
+ * Yes when the stored link is still exactly what the seed would have derived
+ * from the stored name: that is the fingerprint of a value nobody has touched,
+ * so correcting it takes nothing away from the merchant. No as soon as the two
+ * diverge, because the scale’s admin page lets the merchant set this field
+ * and a hand-made link must outrank ours.
+ */
+/** The ERP link a scale should carry: its own override, else its name. */
+function scaleTagValue(scale: SizeScale): string {
+  return normalizeScaleTagValue(scale.tagValue ?? scale.name);
+}
+
+async function tagValuePatch(
+  tx: typeof prisma,
+  shopDomain: string,
+  scale: SizeScale,
+  tagValue: string | null,
+): Promise<{ tagValue?: string | null }> {
+  if (tagValue === null) return {};
+  const existing = await tx.sizeScale.findUnique({
+    where: { shopDomain_sigla: { shopDomain, sigla: scale.sigla } },
+    select: { name: true, tagValue: true },
+  });
+  if (existing === null) return {};
+  if (existing.tagValue === tagValue) return {};
+  const untouched =
+    existing.tagValue === normalizeScaleTagValue(existing.name);
+  if (!untouched) return {};
+  // Another scale may already hold the value (the column is unique per shop).
+  // Losing the whole seed run over it would be far worse than leaving this
+  // one link stale, so step aside and let the merchant resolve the clash.
+  const clash = await tx.sizeScale.findFirst({
+    where: { shopDomain, tagValue, NOT: { sigla: scale.sigla } },
+    select: { sigla: true },
+  });
+  if (clash !== null) {
+    console.warn(
+      `[size-norm] not relinking ${scale.sigla} to "${tagValue}": already on ${clash.sigla}`,
+    );
+    return {};
+  }
+  return { tagValue };
+}
+
+/**
  * Upserts a single scale + (optionally) its generic conversion table for one
  * shop. Used for both ATELIER and BRAND scales.
  */
@@ -195,9 +241,14 @@ async function upsertScale(
   table: ConversionTable | null,
   /**
    * Normalized `SCALATAGLIE_` tag value that selects this scale, or null for
-   * brand scales (the ERP never references those by tag). Set on create
-   * only: a merchant who renames a scale in the admin must not have the
-   * ERP link silently rewritten under them.
+   * brand scales (the ERP never references those by tag).
+   *
+   * Refreshed on update ONLY while the stored value is still the one the seed
+   * derived from the stored name — i.e. nobody has edited it on the scale’s
+   * admin page, which is allowed to own this field. That keeps the merchant’s
+   * link intact while letting a wrong one ship a correction: `#BK` went out
+   * linked to "bambino scarpe it 14-22,5" against an ERP that writes
+   * "...14-22", and 46 kid products matched no scale at all until it changed.
    */
   tagValue: string | null,
 ): Promise<void> {
@@ -232,7 +283,11 @@ async function upsertScale(
     // short of uninstalling. Seed data that cannot be corrected in place is
     // worse than seed data that can overwrite a hand edit — and the admin
     // still lets the merchant re-apply theirs afterwards.
-    update: { aliases: enrichedAliases, labels: scale.labels },
+    update: {
+      aliases: enrichedAliases,
+      labels: scale.labels,
+      ...(await tagValuePatch(tx, shopDomain, scale, tagValue)),
+    },
   });
 
   if (table === null) return;
@@ -317,7 +372,7 @@ export async function ensureSeed(
           shopDomain,
           scale,
           table ?? null,
-          normalizeScaleTagValue(scale.name),
+          scaleTagValue(scale),
         );
       }
       await tx.shop.update({
@@ -367,7 +422,7 @@ export async function ensureSeed(
             shopDomain,
             scale,
             table ?? null,
-            normalizeScaleTagValue(scale.name),
+            scaleTagValue(scale),
           );
         }
         for (const scale of BRAND_SCALES_V1) {
