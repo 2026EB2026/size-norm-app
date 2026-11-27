@@ -289,3 +289,60 @@ describe("Keen official chart on P and R", () => {
     expect(convert("P", "9", "KEEN")?.fromBrandSpecific).toBe(true);
   });
 });
+
+describe("UGG official chart on R", () => {
+  function convert(label: string, vendor: string | null) {
+    const scale = ATELIER_SCALES_BY_SIGLA.get("R");
+    if (scale === undefined) throw new Error("R missing from seed");
+    const tables = [
+      ...GENERIC_CONVERSION_TABLES_V1.filter((t) => t.scaleSigla === "R"),
+      ...BRAND_OFFICIAL_TABLES_V1.filter((t) => t.scaleSigla === "R"),
+    ];
+    const parsed = parseLabel(label, scale);
+    if (parsed === null) return null;
+    return lookupConversion("R", vendor, parsed.canonical, tables);
+  }
+
+  it("reads US 8 the way UGG publishes it", () => {
+    // The Classic Ultra Mini the merchant checked on a live PDP.
+    const r = convert("8", "UGG");
+    expect(r?.fromBrandSpecific).toBe(true);
+    expect(r?.matrix).toMatchObject({ us: "8", eu: "39", uk: "6" });
+    expect(r?.matrix.jpMm).toBe(250);
+  });
+
+  it("corrects a full size, not half of one", () => {
+    // Keen drifted half a size against the generic master; UGG drifts a
+    // whole one, and the UK column with it.
+    const generic = convert("8", "Some Other Brand");
+    expect(generic?.matrix).toMatchObject({ eu: "38", uk: "5" });
+    expect(convert("8", "UGG")?.matrix).toMatchObject({ eu: "39", uk: "6" });
+  });
+
+  it("keeps EU - UK at 33 across the whole ladder", () => {
+    for (const label of ["5", "7", "8½", "11"]) {
+      const m = convert(label, "UGG")?.matrix;
+      expect(Number(m?.eu) - Number(m?.uk)).toBe(33);
+    }
+  });
+
+  it("falls through to the generic table below UGG's ladder", () => {
+    // UGG publishes nothing under US 5.
+    expect(convert("4", "UGG")?.fromBrandSpecific).toBe(false);
+  });
+
+  it("leaves UGG men on the generic ladder until that chart is seen", () => {
+    const scale = ATELIER_SCALES_BY_SIGLA.get("P");
+    if (scale === undefined) throw new Error("P missing from seed");
+    const tables = [
+      ...GENERIC_CONVERSION_TABLES_V1.filter((t) => t.scaleSigla === "P"),
+      ...BRAND_OFFICIAL_TABLES_V1.filter((t) => t.scaleSigla === "P"),
+    ];
+    const parsed = parseLabel("9", scale);
+    const r =
+      parsed === null
+        ? null
+        : lookupConversion("P", "UGG", parsed.canonical, tables);
+    expect(r?.fromBrandSpecific).toBe(false);
+  });
+});

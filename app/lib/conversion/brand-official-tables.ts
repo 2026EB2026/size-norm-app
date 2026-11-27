@@ -199,13 +199,57 @@ const HAND_WRITTEN: readonly ConversionTable[] = [
       { sourceLabel: "11", us: "11", eu: "42", uk: "8.5", cm: "28", jpMm: 280 },
     ],
   },
+  {
+    // Source: the "Tabella Delle Taglie" modal on ugg.com, women's footwear
+    // ("Calzature da donna"), captured by the merchant on 2026-11-27. UGG
+    // serves 403 to automated clients, so this one was transcribed from the
+    // merchant's own screenshot rather than read off the page.
+    //
+    // The chart is internally regular: EU - UK = 33 and US - UK = 2 on every
+    // row, foot length stepping 0.5 cm per half size. That consistency is
+    // what the transcription was checked against.
+    //
+    // It sits a FULL size off our generic women's master, not half a one:
+    // the generic reads US 8 as EU 38 / UK 5, UGG publishes EU 39 / UK 6.
+    // Both ladders keep EU - UK = 33; what differs is where the US column
+    // lands against them (generic US = EU - 30, UGG US = EU - 31). A customer
+    // on a Classic Ultra Mini was being told a whole size.
+    //
+    // UGG's ladder starts at US 5, so the R scale's "3½", "4" and "4½" are
+    // omitted and fall through to the generic table rather than being
+    // guessed. The published chart also thins out above US 12 (43, 44, 45,
+    // then 48) but R stops at 11, so none of that is reachable here.
+    //
+    // Women only. UGG's 158 products split 98 women / 23 men / 17 kid US,
+    // and the men's and kids' charts have not been seen yet -- those keep
+    // using the generic ladders until they are.
+    scaleSigla: "R",
+    brand: "UGG",
+    isSeed: true,
+    mappings: [
+      { sourceLabel: "5", us: "5", eu: "36", uk: "3", cm: "22", jpMm: 220 },
+      { sourceLabel: "5½", us: "5.5", eu: "36.5", uk: "3.5", cm: "22.5", jpMm: 225 },
+      { sourceLabel: "6", us: "6", eu: "37", uk: "4", cm: "23", jpMm: 230 },
+      { sourceLabel: "6½", us: "6.5", eu: "37.5", uk: "4.5", cm: "23.5", jpMm: 235 },
+      { sourceLabel: "7", us: "7", eu: "38", uk: "5", cm: "24", jpMm: 240 },
+      { sourceLabel: "7½", us: "7.5", eu: "38.5", uk: "5.5", cm: "24.5", jpMm: 245 },
+      { sourceLabel: "8", us: "8", eu: "39", uk: "6", cm: "25", jpMm: 250 },
+      { sourceLabel: "8½", us: "8.5", eu: "39.5", uk: "6.5", cm: "25.5", jpMm: 255 },
+      { sourceLabel: "9", us: "9", eu: "40", uk: "7", cm: "26", jpMm: 260 },
+      { sourceLabel: "9½", us: "9.5", eu: "40.5", uk: "7.5", cm: "26.5", jpMm: 265 },
+      { sourceLabel: "10", us: "10", eu: "41", uk: "8", cm: "27", jpMm: 270 },
+      { sourceLabel: "10½", us: "10.5", eu: "41.5", uk: "8.5", cm: "27.5", jpMm: 275 },
+      { sourceLabel: "11", us: "11", eu: "42", uk: "9", cm: "28", jpMm: 280 },
+    ],
+  },
 ];
 
 /**
  * Every official manufacturer chart the app seeds.
  *
  * `HAND_WRITTEN` holds the charts transcribed by hand (adidas on `SUA`,
- * Dr. Martens kids on `#CE`, Crocs on `#CR`, Keen on `P` and `R`); the rest
+ * Dr. Martens kids on `#CE`, Crocs on `#CR`, Keen on `P` and `R`, UGG on
+ * `R`); the rest
  * come from the brands' own size guides and are generated — see
  * guide-ufficiali-tables.ts.
  *
