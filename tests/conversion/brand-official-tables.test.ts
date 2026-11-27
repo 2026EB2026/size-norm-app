@@ -331,18 +331,65 @@ describe("UGG official chart on R", () => {
     expect(convert("4", "UGG")?.fromBrandSpecific).toBe(false);
   });
 
-  it("leaves UGG men on the generic ladder until that chart is seen", () => {
-    const scale = ATELIER_SCALES_BY_SIGLA.get("P");
-    if (scale === undefined) throw new Error("P missing from seed");
+});
+
+describe("UGG official chart on P and #BM", () => {
+  function convert(sigla: string, label: string, vendor: string | null) {
+    const scale = ATELIER_SCALES_BY_SIGLA.get(sigla);
+    if (scale === undefined) throw new Error(`${sigla} missing from seed`);
     const tables = [
-      ...GENERIC_CONVERSION_TABLES_V1.filter((t) => t.scaleSigla === "P"),
-      ...BRAND_OFFICIAL_TABLES_V1.filter((t) => t.scaleSigla === "P"),
+      ...GENERIC_CONVERSION_TABLES_V1.filter((t) => t.scaleSigla === sigla),
+      ...BRAND_OFFICIAL_TABLES_V1.filter((t) => t.scaleSigla === sigla),
     ];
-    const parsed = parseLabel("9", scale);
-    const r =
-      parsed === null
-        ? null
-        : lookupConversion("P", "UGG", parsed.canonical, tables);
-    expect(r?.fromBrandSpecific).toBe(false);
+    const parsed = parseLabel(label, scale);
+    if (parsed === null) return null;
+    return lookupConversion(sigla, vendor, parsed.canonical, tables);
+  }
+
+  it("leaves the men's EU and UK exactly where the generic master had them", () => {
+    // The women's chart was a full size out; the men's is not out at all.
+    // If a future edit moves these, it is a regression, not a correction.
+    for (const label of ["4", "7½", "10", "13"]) {
+      const brand = convert("P", label, "UGG")?.matrix;
+      const generic = convert("P", label, "Some Other Brand")?.matrix;
+      expect(brand?.eu).toBe(generic?.eu);
+      expect(brand?.uk).toBe(generic?.uk);
+    }
+  });
+
+  it("corrects the men's foot length, which the generic master compresses", () => {
+    expect(convert("P", "13", "Some Other Brand")?.matrix.jpMm).toBe(275);
+    expect(convert("P", "13", "UGG")?.matrix.jpMm).toBe(310);
+  });
+
+  it("keeps K13 and youth 1 apart on the kid scale", () => {
+    // The little-kid run ends at K13 and the youth run restarts at 1. Read
+    // as one ladder they collide; UGG puts a size and a half between them.
+    const k13 = convert("#BM", "K13", "UGG");
+    const youth1 = convert("#BM", "1", "UGG");
+    expect(k13?.fromBrandSpecific).toBe(true);
+    expect(youth1?.fromBrandSpecific).toBe(true);
+    expect(k13?.matrix.eu).toBe("31");
+    expect(youth1?.matrix.eu).toBe("32.5");
+  });
+
+  it("copies the kid UK wrap as UGG publishes it", () => {
+    // UK runs ... 12, 13, then back to 1. Looks like a typo; it is not.
+    expect(convert("#BM", "K13", "UGG")?.matrix.uk).toBe("12");
+    expect(convert("#BM", "1", "UGG")?.matrix.uk).toBe("13");
+    expect(convert("#BM", "2", "UGG")?.matrix.uk).toBe("1");
+  });
+
+  it("falls through for kid sizes UGG does not publish", () => {
+    // No half sizes, nothing below 4T.
+    expect(convert("#BM", "K2", "UGG")?.fromBrandSpecific).toBe(false);
+    expect(convert("#BM", "K6.5", "UGG")?.fromBrandSpecific).toBe(false);
+  });
+
+  it("leaves UGG unisex on the generic ladder: no product uses that scale", () => {
+    // UGG publishes a unisex chart with separate men's and women's US
+    // columns. AG carries one US axis, and nothing in the catalogue sits on
+    // it, so guessing which column it means buys nothing.
+    expect(convert("AG", "9", "UGG")?.fromBrandSpecific).toBe(false);
   });
 });

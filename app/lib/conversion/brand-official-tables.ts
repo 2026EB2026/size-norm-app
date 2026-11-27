@@ -242,6 +242,86 @@ const HAND_WRITTEN: readonly ConversionTable[] = [
       { sourceLabel: "11", us: "11", eu: "42", uk: "9", cm: "28", jpMm: 280 },
     ],
   },
+  {
+    // Source: ugg.com size modal, men's footwear, supplied by the merchant on
+    // 2026-11-27 alongside the women's, kids' and unisex tables.
+    //
+    // Checked for internal regularity: EU - UK = 34 and US - UK = 1 on every
+    // row up to EU 46 / US 13. UGG's own ladder breaks above that (46 jumps
+    // to 48.5 and the EU-UK gap widens to 35.5), but P stops at US 13, so
+    // nothing in the broken stretch is reachable.
+    //
+    // Worth stating plainly, because it is the opposite of the women's case:
+    // EU and UK here are IDENTICAL to the generic men's master on all
+    // eighteen rows. Men were never converting wrongly. What this table
+    // changes is the centimetre column, where the generic ladder climbs
+    // 5 mm per full size against UGG's 10 mm -- from -10 mm at US 4 to
+    // +35 mm at US 13.
+    scaleSigla: "P",
+    brand: "UGG",
+    isSeed: true,
+    mappings: [
+      { sourceLabel: "4", us: "4", eu: "37", uk: "3", cm: "22", jpMm: 220 },
+      { sourceLabel: "4½", us: "4.5", eu: "37.5", uk: "3.5", cm: "22.5", jpMm: 225 },
+      { sourceLabel: "5", us: "5", eu: "38", uk: "4", cm: "23", jpMm: 230 },
+      { sourceLabel: "5½", us: "5.5", eu: "38.5", uk: "4.5", cm: "23.5", jpMm: 235 },
+      { sourceLabel: "6", us: "6", eu: "39", uk: "5", cm: "24", jpMm: 240 },
+      { sourceLabel: "6½", us: "6.5", eu: "39.5", uk: "5.5", cm: "24.5", jpMm: 245 },
+      { sourceLabel: "7", us: "7", eu: "40", uk: "6", cm: "25", jpMm: 250 },
+      { sourceLabel: "7½", us: "7.5", eu: "40.5", uk: "6.5", cm: "25.5", jpMm: 255 },
+      { sourceLabel: "8", us: "8", eu: "41", uk: "7", cm: "26", jpMm: 260 },
+      { sourceLabel: "8½", us: "8.5", eu: "41.5", uk: "7.5", cm: "26.5", jpMm: 265 },
+      { sourceLabel: "9", us: "9", eu: "42", uk: "8", cm: "27", jpMm: 270 },
+      { sourceLabel: "9½", us: "9.5", eu: "42.5", uk: "8.5", cm: "27.5", jpMm: 275 },
+      { sourceLabel: "10", us: "10", eu: "43", uk: "9", cm: "28", jpMm: 280 },
+      { sourceLabel: "10½", us: "10.5", eu: "43.5", uk: "9.5", cm: "28.5", jpMm: 285 },
+      { sourceLabel: "11", us: "11", eu: "44", uk: "10", cm: "29", jpMm: 290 },
+      { sourceLabel: "11½", us: "11.5", eu: "44.5", uk: "10.5", cm: "29.5", jpMm: 295 },
+      { sourceLabel: "12", us: "12", eu: "45", uk: "11", cm: "30", jpMm: 300 },
+      { sourceLabel: "13", us: "13", eu: "46", uk: "12", cm: "31", jpMm: 310 },
+    ],
+  },
+  {
+    // Source: ugg.com size modal, "Bambini" and "Bambini Piccoli", supplied
+    // by the merchant on 2026-11-27. The two published tables overlap on
+    // 10T/11T/12T with identical values, which is what the transcription was
+    // checked against.
+    //
+    // Keyed on `#BM`'s own labels: `K<n>` is the little-kid run, a bare
+    // number the youth run. UGG's US column spells the first "4T".."12T",
+    // then "13" with no suffix (still little-kid: it sits between 12T and 1),
+    // then 1..6 for youth. So `K13` and `1` are different shoes -- EU 31
+    // against EU 32.5 -- which is exactly the wrap this scale exists to keep
+    // straight.
+    //
+    // The UK column wraps too, and is copied as published: K13 is UK 12,
+    // youth 1 is UK 13, youth 2 is back to UK 1.
+    //
+    // UGG publishes no kid half sizes and nothing below 4T, so `K1`..`K3`,
+    // every `K<n>.5` and youth `1.5`..`7` are omitted and fall through to the
+    // generic table.
+    scaleSigla: "#BM",
+    brand: "UGG",
+    isSeed: true,
+    mappings: [
+      { sourceLabel: "K4", us: "4T", eu: "19.5", uk: "3.5", cm: "11.9", jpMm: 119 },
+      { sourceLabel: "K5", us: "5T", eu: "21", uk: "4.5", cm: "12.7", jpMm: 127 },
+      { sourceLabel: "K6", us: "6T", eu: "22", uk: "5", cm: "13.5", jpMm: 135 },
+      { sourceLabel: "K7", us: "7T", eu: "23.5", uk: "6", cm: "14.4", jpMm: 144 },
+      { sourceLabel: "K8", us: "8T", eu: "25", uk: "7", cm: "15.2", jpMm: 152 },
+      { sourceLabel: "K9", us: "9T", eu: "26", uk: "8", cm: "16.2", jpMm: 162 },
+      { sourceLabel: "K10", us: "10T", eu: "27.5", uk: "9", cm: "17", jpMm: 170 },
+      { sourceLabel: "K11", us: "11T", eu: "28.5", uk: "10", cm: "17.9", jpMm: 179 },
+      { sourceLabel: "K12", us: "12T", eu: "30", uk: "11", cm: "18.7", jpMm: 187 },
+      { sourceLabel: "K13", us: "13", eu: "31", uk: "12", cm: "19.5", jpMm: 195 },
+      { sourceLabel: "1", us: "1", eu: "32.5", uk: "13", cm: "20.4", jpMm: 204 },
+      { sourceLabel: "2", us: "2", eu: "33.5", uk: "1", cm: "21.2", jpMm: 212 },
+      { sourceLabel: "3", us: "3", eu: "35", uk: "2", cm: "22", jpMm: 220 },
+      { sourceLabel: "4", us: "4", eu: "36", uk: "3", cm: "22.4", jpMm: 224 },
+      { sourceLabel: "5", us: "5", eu: "37", uk: "4", cm: "23.2", jpMm: 232 },
+      { sourceLabel: "6", us: "6", eu: "38", uk: "5", cm: "24.1", jpMm: 241 },
+    ],
+  },
 ];
 
 /**
@@ -249,7 +329,7 @@ const HAND_WRITTEN: readonly ConversionTable[] = [
  *
  * `HAND_WRITTEN` holds the charts transcribed by hand (adidas on `SUA`,
  * Dr. Martens kids on `#CE`, Crocs on `#CR`, Keen on `P` and `R`, UGG on
- * `R`); the rest
+ * `R`, `P` and `#BM`); the rest
  * come from the brands' own size guides and are generated — see
  * guide-ufficiali-tables.ts.
  *

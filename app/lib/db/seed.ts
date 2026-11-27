@@ -52,7 +52,7 @@ const metafieldDefsEnsuredInProcess = new Set<string>();
  * BRAND_SEED_REVISION whenever you ship breaking changes to the brand
  * scales seed or its CM-overrides companion file.
  */
-const BRAND_SEED_REVISION = "v20-ugg-women";
+const BRAND_SEED_REVISION = "v21-ugg-full";
 const brandScalesSeededInProcess = new Set<string>();
 
 /**
